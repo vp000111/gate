@@ -8,6 +8,11 @@ name: VPN Gate Node Check
 #     - cron: '*/30 * * * *'
 
 on:
+  push:
+    paths:
+      - '.github/workflows/check.yml'
+  schedule:
+    - cron: '0 */2 * * *'
   workflow_dispatch:
     inputs:
       max_nodes:
@@ -22,6 +27,9 @@ on:
         description: '单节点检测超时（秒）'
         required: false
         default: '25'
+
+env:
+  DOMAIN: checksocks5-14f.pages.dev
 
 permissions:
   contents: read
@@ -54,7 +62,7 @@ jobs:
 
       - name: Validate worker secret
         env:
-          DOMAIN: ${{ secrets.DOMAIN }}
+          DOMAIN: ${{ env.DOMAIN }}
         run: |
           if [ -z "${DOMAIN}" ]; then
             echo "::error::未配置检测地址。请在仓库 Settings → Secrets and variables → Actions 中新增 Secret：DOMAIN（只填 Worker 的 host，例如 abc.workers.dev）"
@@ -64,7 +72,7 @@ jobs:
 
       - name: Run pipeline
         env:
-          CHECK_WORKER: "https://${{ secrets.DOMAIN }}/check?sstp=vpn:vpn@"
+          CHECK_WORKER: "https://${{ env.DOMAIN }}/check?sstp=vpn:vpn@"
           CHECK_CONCURRENCY: ${{ github.event.inputs.concurrency || '32' }}
           CHECK_TIMEOUT: ${{ github.event.inputs.timeout || '25' }}
           MAX_CHECK_NODES: ${{ github.event.inputs.max_nodes || '0' }}
